@@ -1,0 +1,31 @@
+
+# Vacuum Cleaner Problem in AI
+
+room = {
+    'A': 'Dirty',
+    'B': 'Dirty'
+}
+
+location = 'A'
+
+while True:
+    print("\nCurrent Location:", location)
+    print("Room Status:", room)
+
+    if room[location] == 'Dirty':
+        print("Room is dirty. Cleaning...")
+        room[location] = 'Clean'
+
+    elif location == 'A':
+        print("Moving from A to B")
+        location = 'B'
+
+    elif location == 'B':
+        print("Moving from B to A")
+        location = 'A'
+
+    if all(status == 'Clean' for status in room.values()):
+        print("\nAll rooms are clean!")
+        break
+
+print("Final Room Status:", room)
