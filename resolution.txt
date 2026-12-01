@@ -1,0 +1,128 @@
+import string
+variable_count = 0
+variable_names = list("xyzijklmn")
+def fresh_variable():
+global variable_count
+name = variable_names[variable_count % len(variable_names)]
+suffix = variable_count // len(variable_names)
+variable_count += 1
+return "?" + name + (str(suffix) if suffix else "")
+def is_variable(x):
+return isinstance(x, str) and x.startswith("?")
+def apply_substitution(x, subs):
+while is_variable(x) and x in subs:
+x = subs[x]
+return x
+def unify(x, y, subs):
+if subs is None:
+return None
+x = apply_substitution(x, subs)
+y = apply_substitution(y, subs)
+if x == y:
+return subs
+if is_variable(x):
+subs[x] = y
+return subs
+if is_variable(y):
+subs[y] = x
+return subs
+if isinstance(x, tuple) and isinstance(y, tuple) and len(x) == len(y):
+for xi, yi in zip(x, y):
+subs = unify(xi, yi, subs)
+return subs
+return None
+def standardize_apart(clause):
+mapping = {}
+for pred, args, neg in clause:
+for arg in args:
+
+46
+
+if is_variable(arg) and arg not in mapping:
+mapping[arg] = fresh_variable()
+return frozenset(
+(pred, tuple(mapping.get(a, a) for a in args), neg)
+for pred, args, neg in clause
+)
+def apply_clause_substitution(clause, subs):
+return frozenset(
+(pred, tuple(apply_substitution(a, subs) for a in args), neg)
+for pred, args, neg in clause
+)
+def resolve(c1, c2):
+results = set()
+c2_std = standardize_apart(c2)
+for l1 in c1:
+for l2 in c2_std:
+p1, a1, n1 = l1
+p2, a2, n2 = l2
+if p1 == p2 and n1 != n2:
+subs = unify(a1, a2, {})
+if subs is not None:
+r1 = c1
+- {l1}
+r2 = c2_std
+- {l2}
+
+resolvent = apply_clause_substitution(r1 | r2, subs)
+results.add(resolvent)
+return results
+def resolution(kb, query):
+clauses = set(kb)
+clauses.add(query)
+while True:
+new_clauses = set()
+clauses_list = list(clauses)
+for i in range(len(clauses_list)):
+for j in range(i + 1, len(clauses_list)):
+resolvents = resolve(clauses_list[i], clauses_list[j])
+if frozenset() in resolvents:
+return True
+new_clauses.update(resolvents)
+if new_clauses.issubset(clauses):
+return False
+clauses.update(new_clauses)
+kb = [
+frozenset({
+
+47
+
+('Food', ('Apple',), False)
+}),
+frozenset({
+('Food', ('Vegetables',), False)
+}),
+frozenset({
+('Killed', ('?x',), False),
+('Eats', ('?x', '?y'), True),
+('Food', ('?y',), False)
+}),
+frozenset({
+('Eats', ('Anil', 'Peanuts'), False)
+}),
+frozenset({
+('Alive', ('Anil',), False)
+}),
+frozenset({
+('Eats', ('Harry', '?x'), False),
+('Eats', ('Anil', '?x'), True)
+}),
+frozenset({
+('Alive', ('?x',), True),
+('Killed', ('?x',), True)
+}),
+frozenset({
+('Killed', ('?x',), False),
+('Alive', ('?x',), False)
+}),
+frozenset({
+('Likes', ('John', '?x'), False),
+('Food', ('?x',), True)
+}) ]
+negated_query = frozenset({
+('Likes', ('John', 'Peanuts'), True)
+})
+print("FOL RESOLUTION")
+result = resolution(kb, negated_query)
+print("
+\nResult:", result)
